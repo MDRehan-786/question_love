@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Do You Love Me? 💕</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #ffe0ec, #ffd6f0, #fce4ec);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', sans-serif;
+    overflow: hidden;
+  }
+
+  .card {
+    text-align: center;
+    padding: 2.5rem 2rem 2rem;
+    background: rgba(255,255,255,0.88);
+    border-radius: 28px;
+    box-shadow: 0 8px 40px rgba(255,100,150,0.18);
+    width: 350px;
+    position: relative;
+  }
+
+  .bear {
+    font-size: 4.5rem;
+    display: block;
+    animation: bounce 1.2s ease-in-out infinite;
+    margin-bottom: 0.4rem;
+  }
+
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-10px); }
+  }
+
+  h1 { font-size: 1.6rem; color: #d63068; font-weight: 700; margin-bottom: 0.3rem; }
+  .subtitle { font-size: 0.9rem; color: #b05070; margin-bottom: 1.2rem; }
+
+  /* arena for dodging — tall enough to jump around */
+  .arena {
+    position: relative;
+    width: 100%;
+    height: 160px;
+    border: 2px dashed #ffb3cc;
+    border-radius: 16px;
+    background: rgba(255,230,240,0.35);
+    margin-bottom: 0.7rem;
+    overflow: hidden;
+  }
+
+  #yes-btn, #no-btn {
+    position: absolute;
+    padding: 0.72rem 1.9rem;
+    font-size: 1rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* Yes — fixed on the left center */
+  #yes-btn {
+    background: linear-gradient(135deg, #ff4d80, #ff1a5e);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(255,80,120,0.4);
+    left: 30px;
+    top: 50%;
+    transform: translateY(-50%);
+    transition: transform 0.15s;
+    z-index: 2;
+  }
+
+  /* No — fixed on the right center initially */
+  #no-btn {
+    background: linear-gradient(135deg, #999, #666);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    right: 30px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    transition: left 0.12s cubic-bezier(.22,1.6,.36,1), top 0.12s cubic-bezier(.22,1.6,.36,1);
+  }
+
+  .msg {
+    font-size: 0.9rem;
+    color: #c05070;
+    min-height: 1.4em;
+    font-weight: 600;
+  }
+
+  .love-screen { display:none; flex-direction:column; align-items:center; animation: popIn 0.5s ease; }
+  @keyframes popIn { from{opacity:0;transform:scale(0.8)} to{opacity:1;transform:scale(1)} }
+  .big-heart { font-size:5.5rem; animation:heartbeat 0.7s ease-in-out infinite; display:block; margin-bottom:0.5rem; }
+  @keyframes heartbeat { 0%,100%{transform:scale(1)} 50%{transform:scale(1.25)} }
+  .love-screen h2 { font-size:1.7rem; color:#d63068; font-weight:700; margin-bottom:0.3rem; }
+  .love-screen p  { color:#b05070; font-size:0.95rem; }
+
+  .fheart { position:fixed; pointer-events:none; animation:floatUp 3s ease-out forwards; z-index:9999; }
+  @keyframes floatUp { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-90vh) scale(0.3)} }
+  .confetti { position:fixed; width:9px; height:9px; border-radius:2px; pointer-events:none; animation:fall var(--d,2.5s) ease-out forwards; z-index:9998; }
+  @keyframes fall { 0%{transform:translateY(0) rotate(0deg);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div id="q-view">
+    <span class="bear">🐻</span>
+    <h1>Do you love me? 💕</h1>
+    <p class="subtitle">Think carefully before answering… 👀</p>
+
+    <div class="arena" id="arena">
+      <button id="yes-btn" onclick="handleYes()">Yes 💖</button>
+      <button id="no-btn"
+        onmouseover="dodge(event)"
+        ontouchstart="dodge(event)"
+        onclick="dodge(event)">No 🙄</button>
+    </div>
+
+    <p class="msg" id="msg">⬆️ Try clicking a button!</p>
+  </div>
+
+  <div class="love-screen" id="love-view">
+    <span class="big-heart">❤️</span>
+    <h2>Yay!! I love you too! 🥰</h2>
+    <p>You just made my heart skip a beat! 💓💓💓</p>
+  </div>
+</div>
+
+<script>
+  let noCount = 0;
+  let lastX = -999, lastY = -999;
+  let initialized = false;
+
+  const msgs = [
+    "Oops! Too slow 😏",
+    "Haha, missed again! 😝",
+    "You can't catch me! 🏃💨",
+    "I'm faster than you! 😂",
+    "No button says NOPE! 🙅",
+    "Try harder!! 😤",
+    "I dodge like a ninja! 🥷",
+    "This button is trolling you! 😈",
+    "This button has legs!! 🦵🦵",
+    "Just click YES already! 👆",
+    "No button has trust issues 😭",
+    "Catching me is IMPOSSIBLE 😎",
+    "Stop it… or don't 😂",
+    "The button is scared of you! 😱",
+    "YES is literally right there!! 😤",
+  ];
+
+  // Initialize No button position using pixel values (fixes right/top conflict)
+  window.addEventListener('load', () => {
+    const arena = document.getElementById('arena');
+    const btn   = document.getElementById('no-btn');
+    const aW = arena.offsetWidth;
+    const aH = arena.offsetHeight;
+    const bW = btn.offsetWidth;
+    const bH = btn.offsetHeight;
+    // Place on right center initially
+    const startX = aW - bW - 30;
+    const startY = (aH - bH) / 2;
+    btn.style.right     = 'auto';
+    btn.style.top       = 'auto';
+    btn.style.transform = 'none';
+    btn.style.left = startX + 'px';
+    btn.style.top  = startY + 'px';
+    lastX = startX;
+    lastY = startY;
+    initialized = true;
+  });
+
+  function dodge(e) {
+    if (e) e.preventDefault();
+    if (!initialized) return;
+
+    const arena = document.getElementById('arena');
+    const btn   = document.getElementById('no-btn');
+    const aW = arena.offsetWidth;
+    const aH = arena.offsetHeight;
+    const bW = btn.offsetWidth  || 90;
+    const bH = btn.offsetHeight || 44;
+
+    const padding = 10;
+    const maxX = aW - bW - padding;
+    const maxY = aH - bH - padding;
+
+    // Force jump far from current position
+    let newX, newY, dist, tries = 0;
+    do {
+      newX = padding + Math.random() * maxX;
+      newY = padding + Math.random() * maxY;
+      dist = Math.hypot(newX - lastX, newY - lastY);
+      tries++;
+    } while (dist < 100 && tries < 40);
+
+    lastX = newX;
+    lastY = newY;
+
+    btn.style.left = newX + 'px';
+    btn.style.top  = newY + 'px';
+
+    noCount++;
+    document.getElementById('msg').textContent =
+      msgs[Math.min(noCount - 1, msgs.length - 1)];
+
+    // Yes button grows slightly
+    const s = Math.min(1 + noCount * 0.07, 1.8);
+    const yesBtn = document.getElementById('yes-btn');
+    yesBtn.style.transform = `translateY(-50%) scale(${s})`;
+  }
+
+  function handleYes() {
+    document.getElementById('q-view').style.display   = 'none';
+    document.getElementById('no-btn').style.display   = 'none';
+    document.getElementById('love-view').style.display = 'flex';
+    launchHearts();
+    launchConfetti();
+  }
+
+  function launchHearts() {
+    const h = ['❤️','💖','💗','💝','💘','💞','🌹','✨','💫','🥰'];
+    let c = 0;
+    const iv = setInterval(() => {
+      for (let i = 0; i < 5; i++) {
+        const el = document.createElement('div');
+        el.className = 'fheart';
+        el.textContent = h[Math.floor(Math.random() * h.length)];
+        el.style.left = Math.random() * window.innerWidth + 'px';
+        el.style.top  = window.innerHeight + 20 + 'px';
+        el.style.fontSize = (1.2 + Math.random() * 2) + 'rem';
+        el.style.animationDuration = (2 + Math.random() * 2) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 4500);
+      }
+      if (++c > 18) clearInterval(iv);
+    }, 180);
+  }
+
+  function launchConfetti() {
+    const colors = ['#ff4d80','#ff1a5e','#ffb3c8','#ffd700','#ff69b4','#c71585','#ff90b3'];
+    for (let i = 0; i < 90; i++) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = 'confetti';
+        el.style.left = Math.random() * window.innerWidth + 'px';
+        el.style.top  = '-10px';
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.setProperty('--d', (1.8 + Math.random() * 2) + 's');
+        el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 4500);
+      }, i * 25);
+    }
+  }
+</script>
+</body>
+</html>
